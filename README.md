@@ -71,7 +71,7 @@ File penting:
 - e2e/pages/KrsPage.js : Page Object halaman KRS (semua locator di satu tempat)
 - playwright.config.js : baseURL, server otomatis, trace dan screenshot saat gagal
 
-## Praktik Pertemuan 14: Continuous Testing dan CI/CD Aplikasi KRS
+## Pertemuan 12 — Performance, Security, Recovery, Debugging
 
 Tools tambahan: k6 (https://grafana.com/docs/k6/latest/set-up/install-k6/),
 OWASP ZAP (https://www.zaproxy.org/download/) atau Docker.
@@ -102,3 +102,76 @@ Recovery:
 Debugging:
 
     npm run latihan:debug     # 2 dari 5 test gagal; temukan bug di latihan-debug/hitungIpk.js
+
+## Pertemuan 14 — Standar Pengujian dan Continuous Testing
+
+### 1. Continuous Integration dan Continuous Testing
+
+Proyek KRS menerapkan Continuous Integration (CI) menggunakan GitHub Actions. Pengujian otomatis dijalankan setiap terjadi `push` atau `pull_request` menuju branch `main`.
+
+Tujuannya adalah mendeteksi kesalahan lebih awal, mencegah regresi, dan memastikan perubahan kode memenuhi standar kualitas sebelum digabungkan.
+
+### 2. Pipeline GitHub Actions
+
+Workflow terdapat pada `.github/workflows/ci.yml` dan terdiri atas empat job:
+
+| Job | Tools | Pengujian |
+|---|---|---|
+| unit-api | Jest | Unit, integrasi, API, dan keamanan |
+| regresi-api | Newman | Regresi API |
+| e2e | Playwright | End-to-end dan UAT |
+| perf-smoke | k6 | Performance smoke testing |
+
+Job `unit-api` dijalankan terlebih dahulu. Ketiga job lainnya menggunakan `needs: unit-api`, sehingga hanya dijalankan apabila pengujian awal berhasil.
+
+### 3. Hasil Pengujian
+
+Hasil pengujian pada pipeline utama:
+
+- Jest: 20 test lulus.
+- Newman: 19 assertion lulus.
+- Playwright: 5 skenario UAT lulus.
+- k6: Seluruh threshold performance smoke terpenuhi.
+
+GitHub Actions menyimpan laporan pengujian sebagai artefak, yaitu `laporan-newman`, `laporan-playwright`, dan `ringkasan-k6`.
+
+### 4. Simulasi Regresi Batas SKS
+
+Pengujian regresi dilakukan dengan mengubah operator batas SKS dari `>` menjadi `>=` pada `src/krsService.js`.
+
+Perubahan tersebut menyebabkan 5 dari 20 test gagal pada job `unit-api`, sedangkan tiga job lainnya dilewati (*skipped*).
+
+Setelah operator dikembalikan menjadi `>`, seluruh job kembali berhasil.
+
+Bukti pengujian:
+
+- [Pipeline regresi gagal](https://github.com/Gading31/ci-krs-231011401651/actions/runs/48806170948)
+- [Pipeline setelah perbaikan](https://github.com/Gading31/ci-krs-231011401651/actions/runs/48806384443)
+
+### 5. Quality Gate dan Branch Protection
+
+Repository menggunakan ruleset `lindungi-main` yang aktif pada branch `main`.
+
+Aturan yang diterapkan:
+
+- Perubahan wajib melalui Pull Request.
+- Keempat status check CI wajib terpenuhi sebelum merge.
+- Pull Request dengan pemeriksaan gagal tidak dapat digabungkan.
+
+Pengujian quality gate dilakukan melalui [Pull Request #2](https://github.com/Gading31/ci-krs-231011401651/pull/2), yang menunjukkan bahwa merge diblokir ketika `unit-api` gagal.
+
+### 6. Pemetaan ISO/IEC/IEEE 29119-3
+
+| Dokumen pengujian | Artefak proyek |
+|---|---|
+| Test Case Specification | Test Jest dan skenario Playwright |
+| Test Procedure Specification | Skrip Jest, Newman, Playwright, dan k6 |
+| Test Execution Log | Log GitHub Actions dan laporan pengujian |
+| Incident Report | Dokumentasi regresi batas SKS |
+| Test Status Report | Badge CI dan ringkasan hasil workflow |
+
+### 7. Kesimpulan
+
+Implementasi GitHub Actions berhasil menjalankan pengujian otomatis pada aplikasi KRS. Simulasi regresi membuktikan bahwa pipeline mampu mendeteksi perubahan yang menyebabkan kegagalan pengujian.
+
+Penerapan quality gate membantu mencegah kode bermasalah masuk ke branch `main`, sedangkan artefak pengujian dan badge CI menyediakan bukti hasil pengujian yang dapat ditelusuri.
