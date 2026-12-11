@@ -1,0 +1,106 @@
+# Pipeline CI aplikasi KRS (Pertemuan 14: Continuous Testing & Quality Gate)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  unit-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  regresi-api:
+    needs: unit-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Jalankan server KRS dan tunggu /health
+        run: |
+          mkdir -p hasil
+          node src/server.js > hasil/server-regresi.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://localhost:3000/health
+      - name: Jalankan Newman regression test
+        run: npx newman run postman/krs-api.postman_collection.json -r cli,junit --reporter-junit-export hasil/newman-junit.xml
+      - name: Unggah laporan Newman
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: laporan-newman
+          path: hasil/newman-junit.xml
+
+  e2e:
+    needs: unit-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Unggah laporan Playwright
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: laporan-playwright
+          path: playwright-report/
+
+  perf-smoke:
+    needs: unit-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Pasang k6
+        uses: grafana/setup-k6-action@v1
+      - name: Jalankan server KRS dan tunggu /health
+        run: |
+          mkdir -p hasil
+          node src/server.js > hasil/server-perf.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://localhost:3000/health
+      - name: Jalankan k6 performance smoke test
+        run: npm run perf:smoke -- --summary-export=hasil/k6-summary.json
+      - name: Unggah ringkasan k6
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ringkasan-k6
+          path: hasil/k6-summary.json
