@@ -85,8 +85,8 @@ Performance test (server berjalan di terminal lain):
     npm run profil:rekap      # ukur waktu fungsi rekapPeminat
     node --cpu-prof perf/profil-rekap.js   # profil CPU (.cpuprofile)
 
-Endpoint /rekap SENGAJA dibuat lambat. Tugas praktik: temukan lewat k6,
-cari penyebabnya, perbaiki, lalu buktikan dengan k6 ulang.
+Pada Pertemuan 12, endpoint /rekap digunakan untuk latihan identifikasi dan perbaikan masalah performa menggunakan k6.
+Perbaikan tersebut telah diterapkan dan menjadi dasar pengujian performa pada pipeline CI Pertemuan 14.
 
 Security:
 
