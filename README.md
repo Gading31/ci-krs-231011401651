@@ -1,6 +1,6 @@
 ![CI](https://github.com/Gading31/ci-krs-231011401651/actions/workflows/ci.yml/badge.svg)
 
-# Praktik Pertemuan 10–12 — API dan Halaman Web KRS
+# Praktik Pertemuan 14: Continuous Testing dan CI/CD Aplikasi KRS
 
 API sederhana untuk latihan integration, regression, smoke, dan API testing (pertemuan 10),
 ditambah halaman web KRS untuk latihan otomasi UI dengan Playwright (pertemuan 11).
@@ -71,7 +71,7 @@ File penting:
 - e2e/pages/KrsPage.js : Page Object halaman KRS (semua locator di satu tempat)
 - playwright.config.js : baseURL, server otomatis, trace dan screenshot saat gagal
 
-## Pertemuan 12 — performance, security, recovery, debugging
+## Praktik Pertemuan 14: Continuous Testing dan CI/CD Aplikasi KRS
 
 Tools tambahan: k6 (https://grafana.com/docs/k6/latest/set-up/install-k6/),
 OWASP ZAP (https://www.zaproxy.org/download/) atau Docker.
